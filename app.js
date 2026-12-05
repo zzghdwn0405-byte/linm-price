@@ -289,8 +289,9 @@
         '<div><span>거래완료 중앙값</span><b>' + WON(g.smed) + '</b></div>' +
         '<div><span>시세 P25~P75</span><b style="font-size:10.5px">' + MAN(g.s25) + '~' + MAN(g.s75) + '</b></div></div></div>' +
         '<div class="sec"><h3>거래완료 가격 분포 <small>' + MAN(g.smin) + '~' + MAN(g.smax) + '원</small></h3><div class="strip">' + strip + '</div></div>' +
-        '<div class="sec"><h3>판매가능 vs 시세 <small>' + g.ln + '건 중 상위 40건</small></h3><table class="tbl">' +
-        '<tr><th style="width:86px">가격</th><th style="width:52px;text-align:right">Δ시세</th><th>매물 · 판정</th></tr>' + liveRows + '</table></div>' +
+        '<div class="sec"><h3>판매가능 vs 시세 <small>' + g.ln + '건' + (g.ln > 40 ? ' 중 상위 40건' : '') + '</small></h3><table class="tbl">' +
+        '<tr><th style="width:86px">가격</th><th style="width:52px;text-align:right">Δ시세</th><th>매물 · 판정</th></tr>' + liveRows + '</table>' +
+        '<p class="note">Δ는 이 그룹 전체 거래완료 중앙값 대비 참고값입니다. 판정 칩(꿀매/보류 등)은 거래형태·계정유형·계열·레벨까지 맞춘 체결가로만 낸 값입니다.</p></div>' +
         '<div class="sec"><h3>거래완료 상위 <small>체결가</small></h3><table class="tbl">' +
         '<tr><th style="width:86px">체결가</th><th style="width:52px;text-align:right">직업</th><th>매물</th></tr>' + soldRows + '</table></div>';
     }
@@ -400,11 +401,14 @@
       '표본을 억지로 늘려 판정하지 않는 것이 이번 개편의 핵심입니다.</p>' +
       '<p>· 리셀은 더 엄격합니다. 거래형태·계정유형이 둘 다 적힌 매물이 <b>' + s.both_known + '건</b>뿐이라, 지금은 기준을 통과하는 후보가 <b>' + s.resell + '건</b>입니다.</p>';
 
+    var bd = function (lab) { var r = (s.bands || []).filter(function (x) { return x.label === lab; })[0]; return r || { n: 0, judged: 0, high: 0, sweet: 0, over: 0 }; };
+    var lo1 = bd('10~50만'), lo2 = bd('50~200만'), hi1 = bd('200~1,000만'), hi2 = bd('1,000만+');
+    var loN = lo1.n + lo2.n, loJ = lo1.judged + lo2.judged, hiN = hi1.n + hi2.n, hiJ = hi1.judged + hi2.judged;
     $('#i-verdict').innerHTML =
-      '<p><span class="hl">결론: 확인권은 200만원 이상 매물에만 값어치가 있습니다.</span></p>' +
-      '<p>· <b>10~50만원·50~200만원</b> 구간은 판정률과 신뢰도가 상대적으로 높습니다. 제목·가격만으로 "싸다/비싸다"를 가려도 크게 틀리지 않습니다.</p>' +
-      '<p>· <b>200만원 이상</b>은 판정 자체가 어렵습니다. 고가 계정은 같은 등급·레벨이라도 <b>몸만/통·비각 포함·각인·스킬 실물·유일 개수</b>에서 가격이 갈리는데, 제목에 그 정보가 빠져 있거나 TJ·도전으로만 적혀 있습니다.</p>' +
-      '<p>· 따라서 <code>물품시세확인권</code>은 <b>200만원 이상 매물을 살 때만</b> 값어치가 있습니다. 200만원짜리에서 10%만 잘못 판단해도 20만원 차이입니다.</p>' +
+      '<p><span class="hl">결론: 판정이 안 되는 지금은, 고가 매물일수록 확인권 값어치가 큽니다.</span></p>' +
+      '<p>· <b>10~200만원</b> ' + loN + '건 중 판정은 <b>' + loJ + '건(' + Math.round(loJ / Math.max(loN, 1) * 100) + '%)</b>입니다. 이 구간은 같은 스펙 표본이 가장 잘 모여, 제목·가격만으로도 "싸다/비싸다"를 어느 정도 가릅니다.</p>' +
+      '<p>· 반면 <b>200만원 이상</b> ' + hiN + '건 중 판정은 <b>' + hiJ + '건(' + Math.round(hiJ / Math.max(hiN, 1) * 100) + '%)</b>뿐입니다. 고가 계정은 같은 등급·레벨이라도 <b>몸만/통·비각 포함·각인·스킬 실물·유일 개수</b>에서 가격이 갈리는데, 제목에 그 정보가 빠져 있거나 TJ·도전으로만 적혀 있습니다.</p>' +
+      '<p>· 따라서 <code>물품시세확인권</code>은 <b>200만원 이상 매물을 볼 때만</b> 본전을 넘기기 쉽습니다. 200만원짜리에서 10%만 잘못 판단해도 20만원 차이입니다. 다만 확인권 단가가 그보다 비싸면 이득이 없으니, 단가를 확인한 뒤 결정하세요.</p>' +
       '<p style="color:#8b97ab">※ 확인권 단가는 이번 수집에서 확인하지 못했습니다(로그인 후 유료서비스 화면에서 확인 필요).</p>';
   })();
 })();
