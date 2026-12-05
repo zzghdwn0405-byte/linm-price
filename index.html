@@ -159,8 +159,17 @@
 <script>
   // PWA: 홈 화면에 추가 / 앱으로 설치
   if ('serviceWorker' in navigator) {
+    // 새 서비스워커가 제어권을 가져오면 한 번만 새로고침해 app.js/style.css를 즉시 반영
+    var swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (swReloaded) return;
+      swReloaded = true;
+      location.reload();
+    });
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function (err) {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).then(function (reg) {
+        reg.update(); // 열 때마다 새 버전 확인
+      }).catch(function (err) {
         console.warn('[SW] 등록 실패:', err);
       });
     });

@@ -21,6 +21,9 @@
   };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  // 바로템 매물 원문 — PC·모바일 모두 www.barotem.com/product/view/{id} 로 열림(m.barotem.com 없음, 2026-12-05 확인)
+  var BT = 'https://www.barotem.com/product/view/';
+  var btHref = function (id) { return id ? BT + encodeURIComponent(String(id)) : null; };
 
   /* ── header time ─────────────────────────── */
   var t = D.meta.collected_at; // 2026-12-05T21:10:00+09:00
@@ -173,7 +176,7 @@
         '<div class="bar-l"><span>P25 ' + MAN(x.a) + '</span><span>중앙 ' + MAN(x.m) + '</span><span>P75 ' + MAN(x.b) + '</span></div>';
     }
     var cmp = x.m ? '유사 <b>' + x.n + '건</b> 중앙 <b>' + WON(x.m) + '</b>' : '비교 표본 없음';
-    return '<a class="card v-' + x.v + '" href="https://www.barotem.com/product/view/' + x.i + '" target="_blank" rel="noopener noreferrer">' +
+    return '<a class="card v-' + x.v + '" href="' + btHref(x.i) + '" target="_blank" rel="noopener noreferrer">' +
       '<div class="c-top"><span class="srv ' + (x.g === '신섭' ? 'new' : 'old') + '">' + x.g + '</span>' +
       '<span class="meta">' + esc(x.sb) + ' · <b>' + esc(x.j) + '</b>' + (x.lv ? ' · Lv' + x.lv : '') + '</span>' +
       '<span class="vd ' + vc + '">' + vtxt + '</span>' + conf + '</div>' +
@@ -210,15 +213,22 @@
         var cls = VERDICT_CLS[x.verdict] || 'n';
         var vsG = (g.smed && x.price) ? Math.round((x.price / g.smed - 1) * 100) : null;
         var col = vsG == null ? '#8b97ab' : (vsG < 0 ? '#37d39b' : '#ff7b6b');
-        return '<tr><td class="num">' + WON(x.price) + '</td>' +
+        var href = btHref(x.id);
+        return '<tr class="lr"' + (href ? ' data-href="' + href + '"' : '') + '><td class="num">' + WON(x.price) + '</td>' +
           '<td class="dv" style="color:' + col + '">' + PCT(vsG) + '</td>' +
-          '<td><span class="vd ' + cls + '" style="font-size:8px;padding:2px 4px">' + x.verdict + '</span>' +
-          '<span class="tt">' + esc(x.title) + '</span></td></tr>';
+          '<td class="mt"><a class="mtl"' + (href ? ' href="' + href + '"' : '') +
+          ' target="_blank" rel="noopener noreferrer">' +
+          '<span class="vd ' + cls + '" style="font-size:8px;padding:2px 4px">' + x.verdict + '</span>' +
+          '<span class="tt">' + esc(x.title) + '</span>' +
+          (href ? '<i class="go" aria-hidden="true">↗</i>' : '') + '</a></td></tr>';
       }).join('');
       var soldRows = g.sold.slice().sort(function (a, b) { return b.price - a.price; }).slice(0, 24).map(function (x) {
-        return '<tr><td class="num">' + WON(x.price) + '</td>' +
+        var href = btHref(x.id);
+        return '<tr class="lr"' + (href ? ' data-href="' + href + '"' : '') + '><td class="num">' + WON(x.price) + '</td>' +
           '<td class="dv" style="color:#8b97ab;font-weight:600">' + esc(x.job) + '</td>' +
-          '<td><span class="tt">' + esc(x.title) + '</span></td></tr>';
+          '<td class="mt"><a class="mtl"' + (href ? ' href="' + href + '"' : '') +
+          ' target="_blank" rel="noopener noreferrer"><span class="tt">' + esc(x.title) + '</span>' +
+          (href ? '<i class="go" aria-hidden="true">↗</i>' : '') + '</a></td></tr>';
       }).join('');
       $('#group-body').innerHTML =
         '<div class="resell-intro" style="border-color:#2a3345;background:linear-gradient(160deg,#151a24,#0f1219)">' +
@@ -234,6 +244,13 @@
         '<tr><th style="width:86px">체결가</th><th style="width:52px;text-align:right">직업</th><th>매물</th></tr>' + soldRows + '</table></div>';
     }
     sel.addEventListener('change', function () { draw(+this.value); });
+    // 행의 빈 칸(가격·Δ·직업)을 눌러도 원문이 열리도록 — 제목 칸 <a>와 겹치면 <a>가 처리
+    $('#group-body').addEventListener('click', function (e) {
+      if (e.target.closest('a, summary, select, button')) return;
+      var tr = e.target.closest('tr.lr[data-href]');
+      if (!tr) return;
+      window.open(tr.getAttribute('data-href'), '_blank', 'noopener,noreferrer');
+    });
     draw(0);
   })();
 
@@ -257,27 +274,32 @@
     $('#resell-list').innerHTML = list.length ? list.map(function (o) {
       var x = o.x, r = o.r;
       var comps = (r.comps || []).slice(0, 8).map(function (c) {
-        return '<li><b>' + WON(c.price) + '</b><span>Lv' + (c.level || '—') + ' · ' + esc(c.title) + '</span></li>';
+        var href = btHref(c.id);
+        var inner = '<b>' + WON(c.price) + '</b><span>Lv' + (c.level || '—') + ' · ' + esc(c.title) + '</span>' +
+          (href ? '<i class="go" aria-hidden="true">↗</i>' : '');
+        return '<li>' + (href
+          ? '<a class="cl" href="' + href + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>'
+          : inner) + '</li>';
       }).join('');
       return '<article class="rc">' +
         '<div class="h"><span class="srv ' + (x.g === '신섭' ? 'new' : 'old') + '">' + x.g + '</span>' +
         '<span class="meta">' + esc(x.sb) + ' · <b>' + esc(x.j) + '</b>' + (x.lv ? ' · Lv' + x.lv : '') + '</span>' +
         '<span class="roi">+' + Math.round(r.roi) + '%</span></div>' +
-        '<p class="title">' + esc(x.t) + '</p>' +
+        '<p class="title"><a href="' + BT + x.i + '" target="_blank" rel="noopener noreferrer">' + esc(x.t) + '</a></p>' +
         '<div class="fin"><div><span>매입가</span><b>' + WON(x.p) + '</b></div>' +
         '<div><span>예상 적정가</span><b>' + WON(r.ex) + '</b></div>' +
         '<div><span>수수료</span><b>' + WON(r.fee) + '</b></div>' +
         '<div><span>예상 차익</span><b style="color:#ff9c62">' + WON(r.pf) + '</b></div></div>' +
         '<div class="bar-l" style="margin-top:7px"><span>표본 ' + r.n + '건 · P25 ' + MAN(r.q25) + ' · 중앙 ' + MAN(r.ex) + ' · P75 ' + MAN(r.q75) + '</span><span>신뢰 ' + r.conf + '</span></div>' +
         '<details class="ev"><summary>비교한 거래완료 보기</summary><ul>' + comps + '</ul></details>' +
-        '<a class="legal" style="display:inline-block;margin-top:8px;color:#e8c37a" href="https://www.barotem.com/product/view/' + x.i + '" target="_blank" rel="noopener noreferrer">바로템 원문 열기 →</a>' +
+        '<a class="btn-open" href="' + BT + x.i + '" target="_blank" rel="noopener noreferrer"><span>바로템 원문 열기</span><i class="go" aria-hidden="true">↗</i></a>' +
         '</article>';
     }).join('') : '<div class="empty">지금은 리셀 기준을 넘는 매물이 없습니다. 표본이 쌓이면 다시 계산됩니다.</div>';
 
     var second = LS.filter(function (x) { return x.v === '꿀매' && !D.resell[x.i] && x.n >= 6 && x.m && x.p >= 100000; })
       .sort(function (a, b) { return (a.vs || 0) - (b.vs || 0); }).slice(0, 8);
     $('#second-list').innerHTML = second.length ? second.map(function (x) {
-      return '<a class="grow2" href="https://www.barotem.com/product/view/' + x.i + '" target="_blank" rel="noopener noreferrer">' +
+      return '<a class="grow2" href="' + btHref(x.i) + '" target="_blank" rel="noopener noreferrer">' +
         '<span class="srv ' + (x.g === '신섭' ? 'new' : 'old') + '">' + x.g + '</span>' +
         '<span class="t2">' + esc(x.j) + ' · ' + esc(x.t) + '</span>' +
         '<span class="p2">' + WON(x.p) + '</span><span class="p2" style="color:#37d39b;width:52px;text-align:right">' + PCT(x.vs) + '</span></a>';

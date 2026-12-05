@@ -3,7 +3,7 @@
  *  - data.js      : Network-First (온라인이면 항상 최신 시세, 실패/지연 시에만 캐시)
  *  - 나머지 정적  : Stale-While-Revalidate (캐시로 즉시 표시 후 백그라운드 갱신)
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CORE_CACHE = `linm-core-${VERSION}`;
 const DATA_CACHE = `linm-data-${VERSION}`;
 const RUNTIME_CACHE = `linm-runtime-${VERSION}`;
@@ -20,6 +20,7 @@ const CORE_ASSETS = [
 ];
 
 const DATA_TIMEOUT = 4000; // ms — 이보다 느리면 캐시 시세를 먼저 보여줌
+// v2: 스펙 그룹·리셀 비교 목록에 바로템 원문 링크 추가 → 캐시 갱신
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
