@@ -296,7 +296,7 @@
     var lvPct = Math.round(s.level_known / s.live_n * 100);
     $('#i-kpis').innerHTML =
       '<div><span>시세 비교에 쓴 판매가능</span><b>' + s.live_n + '</b><i>/ ' + s.live_raw + '</i></div>' +
-      '<div><span>비교 가능(표본 4+)</span><b>' + judgedPct + '%</b><i>' + s.judged + '건</i></div>' +
+      '<div><span>판정 가능(표본·편차 충족)</span><b>' + judgedPct + '%</b><i>' + s.judged + '건</i></div>' +
       '<div><span>신뢰 ' + "'높음'" + '</span><b>' + hiPct + '%</b><i>' + s.high_conf + '건</i></div>' +
       '<div><span>제목에 레벨 표기</span><b>' + lvPct + '%</b><i>' + s.level_known + '건</i></div>';
 
