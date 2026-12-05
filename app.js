@@ -208,9 +208,10 @@
       var strip = soldPrices.slice(0, 46).map(function (p) { return '<span>' + MAN(p) + '</span>'; }).join('');
       var liveRows = g.live.slice(0, 40).map(function (x) {
         var cls = VERDICT_CLS[x.verdict] || 'n';
-        var col = x.vs == null ? '#8b97ab' : (x.vs < 0 ? '#37d39b' : '#ff7b6b');
+        var vsG = (g.smed && x.price) ? Math.round((x.price / g.smed - 1) * 100) : null;
+        var col = vsG == null ? '#8b97ab' : (vsG < 0 ? '#37d39b' : '#ff7b6b');
         return '<tr><td class="num">' + WON(x.price) + '</td>' +
-          '<td class="dv" style="color:' + col + '">' + PCT(x.vs) + '</td>' +
+          '<td class="dv" style="color:' + col + '">' + PCT(vsG) + '</td>' +
           '<td><span class="vd ' + cls + '" style="font-size:8px;padding:2px 4px">' + x.verdict + '</span>' +
           '<span class="tt">' + esc(x.title) + '</span></td></tr>';
       }).join('');
