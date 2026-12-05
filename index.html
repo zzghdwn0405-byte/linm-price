@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>리니지M 계정 시세 · 바로템</title>
+<meta name="description" content="바로템 리니지M 계정 매물 1,059건 표본으로 신섭·구섭 시세와 되팔이 꿀매를 비교합니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="sigil" aria-hidden="true">⚔</span>
+    <div class="brand-txt">
+      <h1>리니지M 계정 시세</h1>
+      <p>바로템 판매가능 ↔ 거래완료 대조 · 신섭/구섭 분리</p>
+    </div>
+  </div>
+  <div class="updated">
+    <div class="upd-row"><span class="live-dot" aria-hidden="true"></span><span class="u-label">마지막 업데이트 (KST)</span></div>
+    <strong id="upd">—</strong>
+    <span id="upd-sub" class="u-sub"></span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab on" data-tab="price" role="tab" aria-selected="true"><b>매물 시세</b><small id="tab-price-n"></small></button>
+  <button class="tab" data-tab="group" role="tab" aria-selected="false"><b>스펙 그룹</b><small>대조표</small></button>
+  <button class="tab" data-tab="resell" role="tab" aria-selected="false"><b>🔥 리셀</b><small id="tab-resell-n"></small></button>
+  <button class="tab" data-tab="insight" role="tab" aria-selected="false"><b>인사이트</b><small>결제 가치</small></button>
+</nav>
+
+<main>
+  <!-- ── 탭 1: 매물 시세 ───────────────────────────── -->
+  <section id="pane-price" class="pane on">
+    <div class="hero">
+      <div class="hero-head">
+        <h2>등급별 거래완료 중앙값</h2>
+        <span class="hero-note">표본 <b id="hero-total">—</b>건 · 거래완료 <b id="hero-sold">—</b>건</span>
+      </div>
+      <div class="gtable" id="grade-table"></div>
+      <p class="hero-foot" id="hero-insight"></p>
+    </div>
+
+    <div class="filters">
+      <div class="seg" id="seg-group">
+        <button data-g="전체" class="on">전체</button>
+        <button data-g="신섭">신섭</button>
+        <button data-g="구섭">구섭</button>
+      </div>
+      <select id="f-server" aria-label="서버 선택"></select>
+      <div class="chips" id="f-job"></div>
+      <div class="chips" id="f-grade"></div>
+      <div class="searchrow">
+        <input id="f-q" type="search" inputmode="search" placeholder="제목 검색 (예: 신변, 각전무, 구깡)" autocomplete="off">
+        <select id="f-sort" aria-label="정렬">
+          <option value="sweet">꿀매 우선</option>
+          <option value="new">최신 등록순</option>
+          <option value="low">낮은 가격순</option>
+          <option value="high">높은 가격순</option>
+          <option value="gap">시세 대비 저렴한 순</option>
+        </select>
+      </div>
+      <div class="count"><b id="list-count">0</b>건 · 판정 <b id="list-judged">0</b>건 <span id="list-filter-note"></span></div>
+    </div>
+
+    <div id="list" class="cardlist"></div>
+    <button id="more" class="more">더 보기</button>
+  </section>
+
+  <!-- ── 탭 2: 스펙 그룹 ───────────────────────────── -->
+  <section id="pane-group" class="pane">
+    <div class="filters tight">
+      <select id="g-select" aria-label="스펙 그룹 선택"></select>
+    </div>
+    <div id="group-body"></div>
+  </section>
+
+  <!-- ── 탭 3: 리셀 ──────────────────────────────── -->
+  <section id="pane-resell" class="pane">
+    <div class="resell-intro">
+      <h2>🔥 되팔이 꿀매</h2>
+      <p>같은 서버군·같은 등급·직업(계열)·레벨±3에서 <b>스펙이 가장 가까운 거래완료 8건</b>과 비교해,
+      <b>중앙값 대비 70% 이하</b>로 나온 매물만 골랐습니다. 판매 수수료 <b>캐릭터 5%·최대 45,000원</b>을 빼고 계산했습니다.</p>
+      <div class="kpi3">
+        <div><span>추천 매물</span><b id="r-n">—</b></div>
+        <div><span>최대 예상 차익</span><b id="r-max">—</b></div>
+        <div><span>비교 표본</span><b id="r-comp">8건 기준</b></div>
+      </div>
+    </div>
+    <div id="resell-list" class="cardlist"></div>
+    <div class="sec">
+      <h3>차선 후보 <small>꿀매지만 리셀 기준(표본 6건·편차 2.0 이하)에 못 미친 매물</small></h3>
+      <div id="second-list"></div>
+    </div>
+    <p class="legal">※ 같은 스펙이라도 <b>몸만/통(비각 포함)/각인 여부</b>에 따라 실제 값이 크게 달라집니다. 상세는 원문에서 확인하세요.</p>
+  </section>
+
+  <!-- ── 탭 4: 인사이트 ──────────────────────────── -->
+  <section id="pane-insight" class="pane">
+    <div class="insight-hero">
+      <h2>제목만으로 시세 판별이 충분할까?</h2>
+      <p>이번 표본은 <b id="i-total">—</b>건(판매가능 <b id="i-live">—</b> / 거래완료 <b id="i-sold">—</b>)입니다.
+      제목에서 스펙을 뽑아 같은 조건의 거래완료와 비교한 결과, <b>결론은 "가격대에 따라 다르다"</b>입니다.</p>
+    </div>
+    <div class="kpi-grid" id="i-kpis"></div>
+
+    <div class="sec">
+      <h3>가격대별 판정 가능성</h3>
+      <table class="tbl" id="i-bands"></table>
+      <p class="note">신뢰 '높음' = 표본 8건 이상 &amp; P75/P25 ≤ 2.0. 가격대가 올라갈수록 표본이 흩어져 신뢰도가 떨어집니다.</p>
+    </div>
+
+    <div class="sec">
+      <h3>왜 제목만으로는 부족한가</h3>
+      <ul class="bullets">
+        <li>등급·레벨이 같아도 <b>가격 IQR이 중앙값의 <span id="i-iqr">—</span>%</b> — 같은 조건 안에서도 3배 가까이 벌어집니다.</li>
+        <li>제목에 <b>몸만·통·비각·각인</b> 중 하나라도 적힌 매물은 <b><span id="i-body">—</span>%</b>. 나머지는 장비 포함 여부를 알 수 없습니다.</li>
+        <li>레벨이 제목에 없는 매물 <b><span id="i-nolv">—</span>%</b> — 이 경우 비교 자체가 '레벨 미상'으로 약해집니다.</li>
+      </ul>
+    </div>
+
+    <div class="sec verdict">
+      <h3>유료 <code>물품시세확인권</code>, 결제할 가치가 있을까?</h3>
+      <div class="verdict-body" id="i-verdict"></div>
+    </div>
+
+    <div class="sec">
+      <h3>방법론</h3>
+      <ul class="bullets small">
+        <li>수집: 2026-12-05 21:00~21:10, 리니지M › 계정, 최신등록순 판매가능 9페이지(520건)·거래완료 9페이지(539건), 페이지당 1~2초 간격.</li>
+        <li>신섭(리부트 8서버) / 구섭(레거시 22서버) 분리, 등급은 제목 키워드(신변·신인·신성·불멸자·유일 / 전스·전변·전인·전성 / 각전무)로 판정.</li>
+        <li>비교: 같은 서버군·같은 등급 안에서 같은 직업 → 같은 계열 순으로, 레벨±3·스펙지수 최근접 8건의 P25·중앙값·P75.</li>
+        <li>꿀매 = P25×0.9 미만, 적정 = P25~P75, 고평가 = P75 초과. 표본 4건 미만은 판정 보류.</li>
+        <li>거래완료 상세는 유료라 <b>목록의 제목·서버·직업·가격·등록시각만</b> 사용했습니다.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>시세는 제목 기반 추정 참고치입니다. 실제 거래 전 원문 상세·구성(몸만/통/각인)을 확인하세요.</p>
+  <p class="src">데이터: barotem.com › 리니지M › 계정 · <span id="foot-time">—</span></p>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
