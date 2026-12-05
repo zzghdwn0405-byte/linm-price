@@ -319,3 +319,5 @@ footer .src{color:#4d5768}
 .nwhy{font-size:8.5px;color:#d99a6a;margin-top:4px;line-height:1.4}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .hero-foot .dim{display:block;margin-top:3px;color:#8b97ab}
+.errbar{margin:0 0 10px;padding:9px 11px;border-radius:10px;background:#2b1b1b;border:1px solid #5a2a2a;color:#ffb0a0;font-size:11px;font-weight:700;line-height:1.5}
+.errbar[hidden]{display:none}
