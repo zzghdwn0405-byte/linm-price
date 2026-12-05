@@ -3,7 +3,7 @@
  *  - data.js      : Network-First (온라인이면 항상 최신 시세, 실패/지연 시에만 캐시)
  *  - 나머지 정적  : Stale-While-Revalidate (캐시로 즉시 표시 후 백그라운드 갱신)
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CORE_CACHE = `linm-core-${VERSION}`;
 const DATA_CACHE = `linm-data-${VERSION}`;
 const RUNTIME_CACHE = `linm-runtime-${VERSION}`;
@@ -45,6 +45,14 @@ self.addEventListener('activate', (event) => {
       (n.indexOf('linm-') === 0 && !keep.has(n)) ? caches.delete(n) : null
     ));
     await self.clients.claim();
+    // 새 버전이 제어권을 잡으면 이미 열려 있는 화면도 새 파일로 다시 그린다
+    // (구버전 index.html에는 새로고침 리스너가 없으므로 워커 쪽에서 처리)
+    try {
+      const clientList = await self.clients.matchAll({ type: 'window' });
+      await Promise.all(clientList.map((c) => {
+        try { return c.navigate(c.url).catch(() => null); } catch (_) { return null; }
+      }));
+    } catch (_) {}
   })());
 });
 
