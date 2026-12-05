@@ -98,7 +98,10 @@ async function networkFirstData(request) {
   const cache = await caches.open(DATA_CACHE);
 
   // 네트워크 요청은 그대로 진행시키고, 도착하면 캐시도 갱신
-  const network = fetch(request).then(async (res) => {
+  // (GitHub Pages가 Cache-Control max-age=600을 주므로 no-store로 HTTP 캐시를 건너뜀)
+  let netReq;
+  try { netReq = new Request(request, { cache: 'no-store' }); } catch (_) { netReq = request; }
+  const network = fetch(netReq).then(async (res) => {
     if (res && res.ok) {
       try { await cache.put(request, res.clone()); } catch (_) {}
     }
@@ -127,7 +130,9 @@ async function staleWhileRevalidate(request, fallbackUrl, cacheName, cacheKey) {
   const cached = await cache.match(request);
   const putKey = cacheKey || request;
 
-  const network = fetch(request).then(async (res) => {
+  let netReq;
+  try { netReq = new Request(request, { cache: 'no-store' }); } catch (_) { netReq = request; }
+  const network = fetch(netReq).then(async (res) => {
     if (res && (res.ok || res.type === 'opaque')) {
       try { await cache.put(putKey, res.clone()); } catch (_) {}
     }
