@@ -67,7 +67,7 @@ self.addEventListener('fetch', (event) => {
 
   // 페이지 이동 — 캐시 우선으로 즉시 열고 백그라운드 갱신
   if (req.mode === 'navigate') {
-    event.respondWith(staleWhileRevalidate(req, './index.html', CORE_CACHE));
+    event.respondWith(staleWhileRevalidate(req, './index.html', CORE_CACHE, './index.html'));
     return;
   }
 
@@ -113,13 +113,14 @@ async function networkFirstData(request) {
   }
 }
 
-async function staleWhileRevalidate(request, fallbackUrl, cacheName) {
+async function staleWhileRevalidate(request, fallbackUrl, cacheName, cacheKey) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
+  const putKey = cacheKey || request;
 
   const network = fetch(request).then(async (res) => {
     if (res && (res.ok || res.type === 'opaque')) {
-      try { await cache.put(request, res.clone()); } catch (_) {}
+      try { await cache.put(putKey, res.clone()); } catch (_) {}
     }
     return res;
   }).catch(() => null);
