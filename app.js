@@ -71,7 +71,7 @@
     });
     $('#grade-table').innerHTML = rows.join('');
     if (best) {
-      $('#hero-insight').innerHTML = '<b>' + best.g + '</b> 등급은 신성 중앙값이 구섭보다 <b>' +
+      $('#hero-insight').innerHTML = '<b>' + best.g + '</b> 등급은 신섭 중앙값이 구섭보다 <b>' +
         (best.gap > 0 ? '+' : '') + best.gap + '%</b> ' + (best.gap > 0 ? '높습니다' : '낮습니다') +
         ' · ' + MAN(best.a) + '원 vs ' + MAN(best.b) + '원' +
         '<br><span class="dim">판정은 등급·거래형태·계정유형·계열·레벨까지 맞춘 체결가로만 냅니다. 이 표는 시장 전체 중앙값입니다.</span>';
@@ -208,8 +208,10 @@
         '<div class="bar-l"><span>P25 ' + MAN(x.a) + '</span><span>중앙 ' + MAN(x.m) + '</span><span>P75 ' + MAN(x.b) + '</span></div>';
     }
     var cmp;
-    if (x.nu > 0) {
+    if (x.nu > 0 && x.m != null) {
       cmp = '체결 <b>' + x.nu + '건</b> 중앙 <b>' + WON(x.m) + '</b>' + (x.n > x.nu ? ' <span class="dim">(후보 ' + x.n + ')</span>' : '');
+    } else if (x.nu > 0) {
+      cmp = '체결 <b>' + x.nu + '건</b> · 표본 부족';
     } else {
       cmp = '같은 조건 체결 표본 없음';
     }
