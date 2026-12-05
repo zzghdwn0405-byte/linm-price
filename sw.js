@@ -28,6 +28,9 @@ self.addEventListener('install', (event) => {
     await Promise.all(CORE_ASSETS.map((url) =>
       cache.add(new Request(url, { cache: 'reload' })).catch(() => {})
     ));
+    // 설치 직후 바로 오프라인이 되어도 열리도록 시세 데이터도 한 번 받아 둔다
+    const dataCache = await caches.open(DATA_CACHE);
+    await dataCache.add(new Request('./data.js', { cache: 'reload' })).catch(() => {});
     await self.skipWaiting();
   })());
 });
