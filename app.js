@@ -92,28 +92,38 @@
     });
   })();
 
-  // 판정 요약 (v6 기준 + v5 참고 병기)
+  // 판정 요약 (v6 기준 + v5 참고 병기) — 배지를 누르면 그 판정만 필터링 (v7)
   (function verdictSummary() {
     var s = D.stat, h = s.hold_why || {}, rc = s.ref_counts || {};
+    // 배지 = 필터 버튼. 0건은 disabled
+    var btn = function (kind, label, cls, n) {
+      n = +n || 0;
+      var dis = n <= 0;
+      return '<button type="button" class="vs-chip vs-btn ' + cls + '" data-kind="' + kind + '"' +
+        ' data-label="' + esc(label) + '" aria-pressed="false"' + (dis ? ' disabled aria-disabled="true"' : '') +
+        ' title="' + esc(label) + (dis ? ' 0건 — 누를 수 없습니다' : ' ' + n.toLocaleString('ko-KR') + '건만 보기') + '">' +
+        esc(label) + ' <b>' + n.toLocaleString('ko-KR') + '</b></button>';
+    };
+    var tap = '<span class="vs-tap">숫자를 누르면 그 판정만 모아 봅니다 · 다시 누르면 해제</span>';
     $('#vsum').innerHTML =
       '<span class="vs-chip n">v6 판정 <b>' + (s.judged || 0) + '</b> / ' + s.live_n + '건</span>' +
-      '<span class="vs-chip n">꿀매 <b>' + s.sweet + '</b></span>' +
-      '<span class="vs-chip n">리셀 <b>' + s.resell + '</b></span>' +
+      btn('v6', '꿀매', 'n', s.sweet) +
+      btn('v6', '리셀', 'n', s.resell) +
       '<span class="vs-note"><b>v6 엄격 기준(티어 A·체결 5건·편차 1.5)을 통과하는 매물이 없어 확정 판정은 0건</b>입니다 — ' +
-      'A티어 표본 부족(레벨 미상 ' + h.level + ' · 체결 부족 ' + h.sample + ' · 편차 큼 ' + h.spread + ').</span>';
+      'A티어 표본 부족(레벨 미상 ' + h.level + ' · 체결 부족 ' + h.sample + ' · 편차 큼 ' + h.spread + ').</span>' + tap;
     $('#refsum').innerHTML =
       '<span class="vs-chip c">참고(오차 ~48%)</span>' +
-      '<span class="vs-chip g">꿀매 <b>' + (rc['꿀매'] || 0) + '</b></span>' +
-      '<span class="vs-chip f">적정 <b>' + (rc['적정'] || 0) + '</b></span>' +
-      '<span class="vs-chip b">고평가 <b>' + (rc['고평가'] || 0) + '</b></span>' +
-      '<span class="vs-chip w">의심 <b>' + (rc['의심'] || 0) + '</b></span>' +
-      '<span class="vs-chip n">보류 <b>' + (rc['보류'] || 0) + '</b></span>' +
+      btn('ref', '꿀매', 'g', rc['꿀매']) +
+      btn('ref', '적정', 'f', rc['적정']) +
+      btn('ref', '고평가', 'b', rc['고평가']) +
+      btn('ref', '의심', 'w', rc['의심']) +
+      btn('ref', '보류', 'n', rc['보류']) +
       '<span class="vs-note">v5 규칙(등급·거래형태·계정유형·계열 하드키 + 체결 5건 + 편차 2.0) 판정입니다. ' +
-      '백테스트 중앙 오차가 48%라 <b>참고용으로만</b> 표시하고, 꿀매·리셀 확정은 v6 기준만 인정합니다.</span>';
+      '백테스트 중앙 오차가 48%라 <b>참고용으로만</b> 표시하고, 꿀매·리셀 확정은 v6 기준만 인정합니다.</span>' + tap;
   })();
 
   /* ── 필터 ────────────────────────────────── */
-  var state = { group: '전체', server: '전체', job: '전체', grade: '전체', q: '', sort: 'sweet', shown: 30, judgedOnly: false };
+  var state = { group: '전체', server: '전체', job: '전체', grade: '전체', q: '', sort: 'sweet', shown: 30, judgedOnly: false, verdictFilter: null };
 
   $$('#seg-group button').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -177,6 +187,68 @@
   var rvOf = function (x) { return (x.rf && x.rf.v) || '보류'; };
   var isJudged = function (x) { return x.v !== '보류' || rvOf(x) !== '보류'; };
 
+  /* ── 판정 배지 → 목록 필터 (v7) ───────────── */
+  var RESELL_IDS = {};
+  (D.resell || []).forEach(function (r) { if (r && r.id != null) RESELL_IDS[r.id] = 1; });
+  var FILTER_LABEL = { ref: '참고', v6: 'v6 판정' };
+
+  function hitVerdict(x, vf) {
+    if (vf.kind === 'ref') return rvOf(x) === vf.label;
+    if (vf.label === '리셀') return !!RESELL_IDS[x.i];
+    return (x.v || '보류') === vf.label;
+  }
+
+  function renderVerdictBar(n) {
+    var bar = $('#verdict-bar');
+    if (!bar) return;
+    var vf = state.verdictFilter;
+    if (!vf) { bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.hidden = false;
+    bar.innerHTML = '<span class="vb-k">현재 필터</span>' +
+      '<span class="vb-t">' + (FILTER_LABEL[vf.kind] || vf.kind) + ' · ' + esc(vf.label) + '</span>' +
+      '<span class="vb-n">' + (+n || 0).toLocaleString('ko-KR') + '건</span>' +
+      '<button type="button" class="vbar-x" id="vbar-clear">해제 ✕</button>';
+    $('#vbar-clear').addEventListener('click', clearVerdict);
+  }
+
+  function syncVerdictButtons() {
+    var vf = state.verdictFilter;
+    $$('.vs-btn').forEach(function (b) {
+      var on = !!vf && vf.kind === b.dataset.kind && vf.label === b.dataset.label;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function scrollToResults() {
+    var bar = $('#verdict-bar');
+    var target = (bar && !bar.hidden) ? bar : $('#list');
+    if (!target) return;
+    var head = document.querySelector('.top');
+    var off = head ? head.offsetHeight : 0;
+    var y = target.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop) - off - 8;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  }
+
+  function setVerdict(vf) {
+    state.verdictFilter = vf;
+    state.shown = 30;
+    syncVerdictButtons();
+    renderList();
+    if (vf) scrollToResults();
+  }
+
+  function clearVerdict() { if (state.verdictFilter) setVerdict(null); }
+
+  $$('.vs-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.disabled) return;
+      var f = { kind: b.dataset.kind, label: b.dataset.label };
+      var same = !!state.verdictFilter && state.verdictFilter.kind === f.kind && state.verdictFilter.label === f.label;
+      setVerdict(same ? null : f);
+    });
+  });
+
   function filtered() {
     var q = state.q.toLowerCase();
     var arr = LS.filter(function (x) {
@@ -184,6 +256,7 @@
       if (state.server !== '전체' && x.sb !== state.server) return false;
       if (state.job !== '전체' && x.j !== state.job) return false;
       if (state.grade !== '전체' && x.gr !== state.grade) return false;
+      if (state.verdictFilter && !hitVerdict(x, state.verdictFilter)) return false;
       if (state.judgedOnly && !isJudged(x)) return false;
       if (q && x.t.toLowerCase().indexOf(q) < 0) return false;
       return true;
@@ -281,6 +354,7 @@
       '<div class="empty">조건에 맞는 매물이 없습니다. 필터를 풀어 보세요.</div>';
     $('#more').hidden = arr.length <= state.shown;
     $('#more').textContent = '더 보기 (' + Math.max(0, arr.length - state.shown) + '건)';
+    renderVerdictBar(arr.length);
   }
   $('#more').addEventListener('click', function () { state.shown += 30; renderList(); });
   renderList();

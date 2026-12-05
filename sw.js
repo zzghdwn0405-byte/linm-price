@@ -3,7 +3,7 @@
  *  - data.js      : Network-First (온라인이면 항상 최신 시세, 실패/지연 시에만 캐시)
  *  - 나머지 정적  : Stale-While-Revalidate (캐시로 즉시 표시 후 백그라운드 갱신)
  */
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CORE_CACHE = `linm-core-${VERSION}`;
 const DATA_CACHE = `linm-data-${VERSION}`;
 const RUNTIME_CACHE = `linm-runtime-${VERSION}`;
@@ -21,6 +21,7 @@ const CORE_ASSETS = [
 
 const DATA_TIMEOUT = 4000; // ms — 이보다 느리면 캐시 시세를 먼저 보여줌
 // v6: 전량 수집(판매 2,532·체결 1,289) · A/B/C 티어 · 백테스트 오차 공개 · v5 판정은 참고 병기 (2026-12-05)
+// v7: 판정 요약 배지를 터치 필터 버튼으로 — 누르면 해당 매물만, 다시 누르면 해제 (2026-12-05)
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
