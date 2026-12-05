@@ -1,0 +1,136 @@
+/* 리니지M 시세 — 서비스 워커
+ * 정책
+ *  - data.js      : Network-First (온라인이면 항상 최신 시세, 실패/지연 시에만 캐시)
+ *  - 나머지 정적  : Stale-While-Revalidate (캐시로 즉시 표시 후 백그라운드 갱신)
+ */
+const VERSION = 'v1';
+const CORE_CACHE = `linm-core-${VERSION}`;
+const DATA_CACHE = `linm-data-${VERSION}`;
+const RUNTIME_CACHE = `linm-runtime-${VERSION}`;
+
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './style.css',
+  './app.js',
+  './manifest.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-512-maskable.png'
+];
+
+const DATA_TIMEOUT = 4000; // ms — 이보다 느리면 캐시 시세를 먼저 보여줌
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CORE_CACHE);
+    // 일부 파일이 실패해도 설치는 계속 (개별 처리)
+    await Promise.all(CORE_ASSETS.map((url) =>
+      cache.add(new Request(url, { cache: 'reload' })).catch(() => {})
+    ));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keep = new Set([CORE_CACHE, DATA_CACHE, RUNTIME_CACHE]);
+    const names = await caches.keys();
+    // 같은 origin(GitHub Pages)에 다른 앱의 캐시가 있으므로 linm- 접두사만 정리
+    await Promise.all(names.map((n) =>
+      (n.indexOf('linm-') === 0 && !keep.has(n)) ? caches.delete(n) : null
+    ));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'SKIP_WAITING') self.skipWaiting();
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  let url;
+  try { url = new URL(req.url); } catch (_) { return; }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  // 시세 데이터 — Network-First
+  if (url.origin === self.location.origin && url.pathname.endsWith('/data.js')) {
+    event.respondWith(networkFirstData(req));
+    return;
+  }
+
+  // 페이지 이동 — 캐시 우선으로 즉시 열고 백그라운드 갱신
+  if (req.mode === 'navigate') {
+    event.respondWith(staleWhileRevalidate(req, './index.html', CORE_CACHE));
+    return;
+  }
+
+  // 같은 사이트 정적 자원
+  if (url.origin === self.location.origin) {
+    event.respondWith(staleWhileRevalidate(req, null, CORE_CACHE));
+    return;
+  }
+
+  // 외부 자원(폰트 CDN 등) — 런타임 캐시
+  event.respondWith(staleWhileRevalidate(req, null, RUNTIME_CACHE));
+});
+
+function timeout(ms) {
+  return new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms));
+}
+
+async function networkFirstData(request) {
+  const cache = await caches.open(DATA_CACHE);
+
+  // 네트워크 요청은 그대로 진행시키고, 도착하면 캐시도 갱신
+  const network = fetch(request).then(async (res) => {
+    if (res && res.ok) {
+      try { await cache.put(request, res.clone()); } catch (_) {}
+    }
+    return res;
+  });
+
+  const cached = await cache.match(request);
+  if (!cached) {
+    try {
+      return await network;
+    } catch (_) {
+      return new Response('/* 오프라인: 저장된 시세 데이터가 없습니다 */',
+        { status: 503, headers: { 'Content-Type': 'application/javascript; charset=utf-8' } });
+    }
+  }
+
+  try {
+    return await Promise.race([network, timeout(DATA_TIMEOUT)]);
+  } catch (_) {
+    return cached; // 네트워크 실패·지연 → 캐시된 시세
+  }
+}
+
+async function staleWhileRevalidate(request, fallbackUrl, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
+
+  const network = fetch(request).then(async (res) => {
+    if (res && (res.ok || res.type === 'opaque')) {
+      try { await cache.put(request, res.clone()); } catch (_) {}
+    }
+    return res;
+  }).catch(() => null);
+
+  if (cached) return cached;
+
+  const fresh = await network;
+  if (fresh) return fresh;
+
+  if (fallbackUrl) {
+    const fallback = await cache.match(fallbackUrl);
+    if (fallback) return fallback;
+  }
+
+  return new Response('오프라인 상태입니다. 연결 후 다시 열어 주세요.',
+    { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
