@@ -247,8 +247,11 @@
 
     $('#r-n').textContent = list.length + '건';
     $('#r-max').textContent = list.length ? WON(Math.max.apply(null, list.map(function (o) { return o.r.pf; }))) : '—';
-    if (list.length) $('#r-comp').textContent = Math.min.apply(null, list.map(function (o) { return o.r.n; })) + '~' +
-      Math.max.apply(null, list.map(function (o) { return o.r.n; })) + '건';
+    if (list.length) {
+      var nmi = Math.min.apply(null, list.map(function (o) { return o.r.n; }));
+      var nma = Math.max.apply(null, list.map(function (o) { return o.r.n; }));
+      $('#r-comp').textContent = (nmi === nma ? nmi : nmi + '~' + nma) + '건';
+    }
 
     $('#resell-list').innerHTML = list.length ? list.map(function (o) {
       var x = o.x, r = o.r;

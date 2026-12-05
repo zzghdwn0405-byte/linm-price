@@ -195,10 +195,10 @@ select,input{font-family:inherit;color:var(--txt)}
 .rc .h{display:flex;align-items:center;gap:6px}
 .rc .roi{margin-left:auto;font-size:14px;font-weight:900;color:#ff9c62;font-variant-numeric:tabular-nums}
 .rc .title{margin:7px 0}
-.fin{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.fin{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin-top:8px}
 .fin div{background:#0b0e14;border:1px solid #241a20;border-radius:9px;padding:7px}
 .fin span{display:block;font-size:8px;color:#9a8790;margin-bottom:2px}
-.fin b{font-size:11px;font-variant-numeric:tabular-nums}
+.fin b{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
 .ev{margin-top:9px}
 .ev summary{font-size:9.5px;color:var(--dim);cursor:pointer;padding:5px 0}
 .ev ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}
@@ -235,6 +235,7 @@ footer .src{color:#4d5768}
 /* ── wide layouts ──────────────────────── */
 @media (min-width:620px){
   .cardlist{grid-template-columns:repeat(2,1fr)}
+  .fin{grid-template-columns:repeat(4,1fr)}
   .kpi{grid-template-columns:repeat(4,1fr)}
   .kpi-grid{grid-template-columns:repeat(4,1fr)}
   .brand h1{font-size:18px}
