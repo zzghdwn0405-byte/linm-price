@@ -3,7 +3,7 @@
  *  - data.js      : Network-First (온라인이면 항상 최신 시세, 실패/지연 시에만 캐시)
  *  - 나머지 정적  : Stale-While-Revalidate (캐시로 즉시 표시 후 백그라운드 갱신)
  */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CORE_CACHE = `linm-core-${VERSION}`;
 const DATA_CACHE = `linm-data-${VERSION}`;
 const RUNTIME_CACHE = `linm-runtime-${VERSION}`;
@@ -20,7 +20,7 @@ const CORE_ASSETS = [
 ];
 
 const DATA_TIMEOUT = 4000; // ms — 이보다 느리면 캐시 시세를 먼저 보여줌
-// v5: 하드 키 매칭·파싱 칩·보류/의심 판정·보수적 리셀 (2026-12-05)
+// v6: 전량 수집(판매 2,532·체결 1,289) · A/B/C 티어 · 백테스트 오차 공개 · v5 판정은 참고 병기 (2026-12-05)
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

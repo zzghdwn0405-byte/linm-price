@@ -33,9 +33,16 @@
   var t = D.meta.collected_at;
   var dt = t.slice(0, 16).replace('T', ' ');
   $('#upd').textContent = dt;
-  $('#upd-sub').textContent = '표본 ' + (D.stat.live_raw + D.stat.sold_raw).toLocaleString('ko-KR') +
-    '건 · 판매가능 ' + D.stat.live_raw + ' / 거래완료 ' + D.stat.sold_raw;
-  $('#foot-time').textContent = dt + ' KST';
+  $('#upd-sub').textContent = '표본 ' + (D.stat.total_rows || (D.stat.live_raw + D.stat.sold_raw)).toLocaleString('ko-KR') +
+    '건 · 판매 ' + D.stat.live_raw.toLocaleString('ko-KR') + ' / 체결 ' + D.stat.sold_raw.toLocaleString('ko-KR');
+  (function tierLine() {
+    var m = D.meta, t = m.tiers || {};
+    var bt = m.backtest || {};
+    var pct = function (a) { return a ? (a[1] * 100).toFixed(1) + '%' : '측정 불가'; };
+    $('#upd-tier').innerHTML = '티어 A <b>' + (t.A || 0) + '</b> · B <b>' + (t.B || 0) + '</b> · C <b>' + (t.C || 0) + '</b>' +
+      ' <i>백테스트 오차 A ' + pct(bt.A) + ' · B ' + pct(bt.B) + ' · C ' + pct(bt.C) + '</i>';
+  })();
+  $('#foot-time').textContent = dt + ' KST · ' + (D.meta.pages || '');
 
   /* ── tabs ────────────────────────────────── */
   var PANES = { price: '#pane-price', group: '#pane-group', resell: '#pane-resell', insight: '#pane-insight' };
@@ -85,17 +92,24 @@
     });
   })();
 
-  // 판정 요약
+  // 판정 요약 (v6 기준 + v5 참고 병기)
   (function verdictSummary() {
-    var s = D.stat, h = s.hold_why || {};
+    var s = D.stat, h = s.hold_why || {}, rc = s.ref_counts || {};
     $('#vsum').innerHTML =
-      '<span class="vs-chip g">꿀매 <b>' + s.sweet + '</b></span>' +
-      '<span class="vs-chip f">적정 <b>' + s.fair + '</b></span>' +
-      '<span class="vs-chip b">고평가 <b>' + s.over + '</b></span>' +
-      '<span class="vs-chip w">의심 <b>' + s.susp + '</b></span>' +
-      '<span class="vs-chip n">보류 <b>' + s.hold + '</b></span>' +
-      '<span class="vs-note">보류는 오판을 막기 위해 <b>체결 5건·편차 2.0</b>을 못 채운 매물입니다 — ' +
-      '레벨 미상 ' + h.level + ' · 체결 부족 ' + h.sample + ' · 편차 큼 ' + h.spread + '</span>';
+      '<span class="vs-chip n">v6 판정 <b>' + (s.judged || 0) + '</b> / ' + s.live_n + '건</span>' +
+      '<span class="vs-chip n">꿀매 <b>' + s.sweet + '</b></span>' +
+      '<span class="vs-chip n">리셀 <b>' + s.resell + '</b></span>' +
+      '<span class="vs-note"><b>v6 엄격 기준(티어 A·체결 5건·편차 1.5)을 통과하는 매물이 없어 확정 판정은 0건</b>입니다 — ' +
+      'A티어 표본 부족(레벨 미상 ' + h.level + ' · 체결 부족 ' + h.sample + ' · 편차 큼 ' + h.spread + ').</span>';
+    $('#refsum').innerHTML =
+      '<span class="vs-chip c">참고(오차 ~48%)</span>' +
+      '<span class="vs-chip g">꿀매 <b>' + (rc['꿀매'] || 0) + '</b></span>' +
+      '<span class="vs-chip f">적정 <b>' + (rc['적정'] || 0) + '</b></span>' +
+      '<span class="vs-chip b">고평가 <b>' + (rc['고평가'] || 0) + '</b></span>' +
+      '<span class="vs-chip w">의심 <b>' + (rc['의심'] || 0) + '</b></span>' +
+      '<span class="vs-chip n">보류 <b>' + (rc['보류'] || 0) + '</b></span>' +
+      '<span class="vs-note">v5 규칙(등급·거래형태·계정유형·계열 하드키 + 체결 5건 + 편차 2.0) 판정입니다. ' +
+      '백테스트 중앙 오차가 48%라 <b>참고용으로만</b> 표시하고, 꿀매·리셀 확정은 v6 기준만 인정합니다.</span>';
   })();
 
   /* ── 필터 ────────────────────────────────── */
@@ -160,7 +174,8 @@
     return m ? (+m[1]) * 1000000 + (+m[2]) * 10000 + (+m[3]) * 100 + (+m[4]) : 0;
   };
   var VC = { '꿀매': 0, '참고': 1, '적정': 2, '고평가': 3, '의심': 4, '보류': 5 };
-  var isJudged = function (x) { return x.v !== '보류'; };
+  var rvOf = function (x) { return (x.rf && x.rf.v) || '보류'; };
+  var isJudged = function (x) { return x.v !== '보류' || rvOf(x) !== '보류'; };
 
   function filtered() {
     var q = state.q.toLowerCase();
@@ -177,6 +192,7 @@
     arr.sort(function (a, b) {
       if (s === 'sweet') {
         var d = VC[a.v] - VC[b.v]; if (d) return d;
+        var dr = (VC[rvOf(a)] || 5) - (VC[rvOf(b)] || 5); if (dr) return dr;
         return (a.vs == null ? 999 : a.vs) - (b.vs == null ? 999 : b.vs);
       }
       if (s === 'new') return REG(b.rg) - REG(a.rg);
@@ -192,6 +208,19 @@
     return '<div class="pchips">' + pc.map(function (c) {
       return '<span class="pchip ' + c[1] + '">' + esc(c[0]) + '</span>';
     }).join('') + '</div>';
+  }
+
+  function refLine(x) {
+    if (!D.meta || !D.meta.allow_ref || !x.rf) return '';
+    var r = x.rf;
+    if (!r.v || r.v === '보류') return '';
+    var cls = VERDICT_CLS[r.v] || 'n';
+    var vs = (r.p50 && x.p) ? Math.round((x.p / r.p50 - 1) * 100) : null;
+    var txt = r.v + (vs == null ? '' : ' ' + PCT(vs));
+    return '<div class="refline"><span class="rl-tag">참고(오차 ~48%)</span>' +
+      '<span class="vd ' + cls + ' rl-v">' + esc(txt) + '</span>' +
+      '<span class="rl-n">v5 규칙 · 체결 ' + (r.nu || 0) + '건' + (r.sp ? ' · 편차 ' + r.sp : '') +
+      (r.p25 && r.p75 ? ' · P25~P75 ' + MAN(r.p25) + '~' + MAN(r.p75) : '') + '</span></div>';
   }
 
   function card(x) {
@@ -223,14 +252,20 @@
       (x.lv ? ' · Lv' + x.lv + '±3' : '') + ' 의 거래완료만 비교했습니다.</p>' +
       (x.v === '보류' && x.why ? '<p class="warn">보류 사유: ' + esc(x.why) + '</p>' : '') +
       (x.pr && x.pr.length ? '<p class="dim">체결가 ' + x.pr.length + '건: ' + x.pr.slice(0, 10).map(MAN).join(' · ') + (x.pr.length > 10 ? ' …' : '') + '</p>' : '') +
+      (D.meta.allow_ref && x.rf && x.rf.v && x.rf.v !== '보류'
+        ? '<p class="refnote">v5 참고 판정: <b>' + esc(x.rf.v) + '</b>' + (x.rf.p25 ? ' · P25 ' + MAN(x.rf.p25) + ' / 중앙 ' + MAN(x.rf.p50) + ' / P75 ' + MAN(x.rf.p75) : '') +
+          ' · 체결 ' + (x.rf.nu || 0) + '건' + (x.rf.sp ? ' · 편차 ' + x.rf.sp : '') +
+          ' — <b>참고용</b>입니다(백테스트 오차 ~48%). 꿀매·리셀 확정은 v6 티어 기준만 인정합니다.</p>'
+        : '') +
       '<p class="dim">수수료 5%(최대 45,000원)는 리셀 계산에만 씁니다. 시세 판정은 체결가만 봅니다.</p>' +
       '</div></details>';
     return '<article class="card v-' + x.v + '">' +
       '<div class="c-top"><span class="srv ' + (x.g === '신섭' ? 'new' : 'old') + '">' + x.g + '</span>' +
+      '<span class="tier t-' + x.tr + '" title="A=거래형태·계정유형 둘 다 표기 / B=하나만 / C=둘 다 없음">' + x.tr + '</span>' +
       '<span class="meta">' + esc(x.sb) + ' · <b>' + esc(x.j) + '</b>' + (x.lv ? ' · Lv' + x.lv : '') + '</span>' +
       '<span class="vd ' + vc + '">' + vtxt + '</span>' + conf + why + '</div>' +
       '<a class="title" href="' + btHref(x.i) + '" target="_blank" rel="noopener noreferrer">' + esc(x.t) + '<i class="go" aria-hidden="true">↗</i></a>' +
-      chipsHTML(x.pc) +
+      chipsHTML(x.pc) + refLine(x) +
       '<div class="price-row"><b>' + WON(x.p) + '</b><span class="cmp">' + cmp + '</span></div>' +
       bar + ev +
       '<a class="btn-open" href="' + btHref(x.i) + '" target="_blank" rel="noopener noreferrer"><span>바로템 원문 열기</span><i class="go" aria-hidden="true">↗</i></a>' +
@@ -340,9 +375,10 @@
         '<a class="btn-open" href="' + BT + x.i + '" target="_blank" rel="noopener noreferrer"><span>바로템 원문 열기</span><i class="go" aria-hidden="true">↗</i></a>' +
         '</article>';
     }).join('') :
-      '<div class="empty"><b style="color:#e9edf5;font-size:13px">현재 보수적 기준을 통과하는 리셀 후보가 없습니다.</b><br>' +
-      '같은 하드 키(서버군·계열·거래형태·계정유형·등급)+레벨±3 체결 5건, 편차 1.5 이하, 순마진 15%·10만원을 모두 넘는 매물이 없습니다.<br>' +
-      '기준을 낮추지 않고, 아래 <b>2차 참고 목록</b>에서 왜 탈락했는지만 보여 드립니다.</div>';
+      '<div class="empty"><b style="color:#e9edf5;font-size:13px">v6 확정 기준을 통과하는 리셀 후보가 없습니다 (0건).</b><br>' +
+      '리셀은 <b>A 티어(거래형태·계정유형 둘 다 표기)</b> + 체결 5건 + 편차 1.5 이하 + P25×0.95 기준 순마진 15%·10만원을 모두 넘어야 합니다. ' +
+      '이번 3,821건에는 A 티어 체결 표본이 38건뿐이라 조건을 채운 매물이 없습니다.<br>' +
+      'v5 참고 판정은 매물 시세 탭 카드에 <b>참고(오차 ~48%)</b>로 병기해 두었습니다 — 확정이 아니라 눈금으로만 보세요.</div>';
 
     var near = D.near || [];
     $('#second-list').innerHTML = near.length ? near.map(function (n) {
@@ -410,5 +446,25 @@
       '<p>· 반면 <b>200만원 이상</b> ' + hiN + '건 중 판정은 <b>' + hiJ + '건(' + Math.round(hiJ / Math.max(hiN, 1) * 100) + '%)</b>뿐입니다. 고가 계정은 같은 등급·레벨이라도 <b>몸만/통·비각 포함·각인·스킬 실물·유일 개수</b>에서 가격이 갈리는데, 제목에 그 정보가 빠져 있거나 TJ·도전으로만 적혀 있습니다.</p>' +
       '<p>· 따라서 <code>물품시세확인권</code>은 <b>200만원 이상 매물을 볼 때만</b> 본전을 넘기기 쉽습니다. 200만원짜리에서 10%만 잘못 판단해도 20만원 차이입니다. 다만 확인권 단가가 그보다 비싸면 이득이 없으니, 단가를 확인한 뒤 결정하세요.</p>' +
       '<p style="color:#8b97ab">※ 확인권 단가는 이번 수집에서 확인하지 못했습니다(로그인 후 유료서비스 화면에서 확인 필요).</p>';
+
+    (function tiers() {
+      var m = D.meta, t = m.tiers || {}, bt = m.backtest || {}, s = D.stat;
+      var pctTxt = function (a) { return a ? (a[1] * 100).toFixed(1) + '%' : '측정 불가'; };
+      var nTxt = function (a) { return a ? a[0] + '건' : '0건'; };
+      $('#i-tiers').innerHTML =
+        '<table class="tbl"><tr><th style="width:40px">티어</th><th>정의</th><th style="text-align:right">판매</th>' +
+        '<th style="text-align:right">백테스트 표본</th><th style="text-align:right">오차율</th><th>판정</th></tr>' +
+        '<tr><td><b>A</b></td><td>거래형태+계정유형 둘 다 표기</td><td class="num">' + (t.A || 0) + '</td>' +
+        '<td class="num">' + nTxt(bt.A) + '</td><td class="num">' + pctTxt(bt.A) + '</td><td>꿀매·적정·고평가</td></tr>' +
+        '<tr><td><b>B</b></td><td>둘 중 하나만 표기</td><td class="num">' + (t.B || 0) + '</td>' +
+        '<td class="num">' + nTxt(bt.B) + '</td><td class="num">' + pctTxt(bt.B) + '</td><td>참고만(게이트 통과 시)</td></tr>' +
+        '<tr><td><b>C</b></td><td>둘 다 미표기</td><td class="num">' + (t.C || 0) + '</td>' +
+        '<td class="num">' + nTxt(bt.C) + '</td><td class="num">' + pctTxt(bt.C) + '</td><td>보류</td></tr></table>' +
+        '<p class="note"><b>이번 결과: v6 확정 판정 ' + (s.judged || 0) + '건 · 꿀매 ' + s.sweet + ' · 리셀 ' + s.resell + '건.</b> ' +
+        'B 티어 오차율이 52.5%로 기준(25% 이하)을 넘어 참고 판정도 꺼져 있고, A 티어는 체결 5건을 채운 매물이 없습니다. ' +
+        '표본 3,821건으로는 제목에 거래형태·계정유형을 <b>둘 다</b> 적은 매물이 판매 3.4%(82건)뿐이라 하드 키 한 칸에 5건이 차지 않습니다.</p>' +
+        '<p class="note">그래서 카드에는 v6 티어 칩과 함께 <b>v5 참고 판정(오차 ~48%)</b>을 병기했습니다. 참고는 “시세 흐름을 보는 눈금”이고, ' +
+        '<b>꿀매·리셀 확정은 v6 기준만</b> 인정합니다. 체결 데이터를 매일 id로 누적하면 A/B 표본이 차면서 확정 판정이 열립니다.</p>';
+    })();
   })();
 })();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0f17">
 <title>리니지M 계정 시세 · 바로템</title>
-<meta name="description" content="바로템 리니지M 계정 1,059건을 하드 키(서버군·계열·거래형태·계정유형·등급)로 맞춰 거래완료 체결가만으로 비교합니다. 보수적 리셀 판정.">
+<meta name="description" content="바로템 리니지M 계정 판매 2,532 + 거래완료 1,289 = 3,821건 전량 수집(v6). A/B/C 티어·백테스트 오차율 공개, v5 판정은 참고로만 병기.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="리니지M 시세">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script>
   // 오류가 나면 화면 일부가 빈 채로 남지 않게 알린다
   window.__errs = [];
@@ -42,6 +42,7 @@
     <div class="upd-row"><span class="live-dot" aria-hidden="true"></span><span class="u-label">마지막 업데이트 (KST)</span></div>
     <strong id="upd">—</strong>
     <span id="upd-sub" class="u-sub"></span>
+    <span id="upd-tier" class="u-tier"></span>
   </div>
 </header>
 
@@ -66,6 +67,7 @@
     </div>
 
     <div class="vsum" id="vsum"></div>
+    <div class="vsum refsum" id="refsum"></div>
 
     <div class="filters">
       <div class="seg" id="seg-group">
@@ -161,9 +163,16 @@
     </div>
 
     <div class="sec">
+      <h3>v6 티어 · 백테스트 (이번 개편의 핵심)</h3>
+      <div id="i-tiers"></div>
+      <p class="note">A = 거래형태(몸만/통)와 계정유형(선물/구글)을 <b>둘 다</b> 적은 매물 · B = 하나만 · C = 둘 다 없음.
+      백테스트는 체결 1건을 빼고 같은 조건의 나머지 체결로 중앙값을 예측해 실제 체결가와 비교한 값입니다(낮을수록 신뢰).</p>
+    </div>
+
+    <div class="sec">
       <h3>방법론</h3>
       <ul class="bullets small">
-        <li>수집: 2026-12-05 21:00~21:10, 리니지M › 계정, 최신등록순 판매가능 9페이지(520건)·거래완료 9페이지(539건).</li>
+        <li>수집: 2026-12-05 22:56~23:15, 리니지M › 계정, 최신등록순 <b>판매가능 44페이지(2,605건) · 거래완료 22페이지(1,289건)</b>, 페이지당 60건 — 브라우저에서 1건씩 6~7초 간격, 동시 요청 없이 66회(약 10분). robots.txt 허용 확인 후 진행, 차단·보안확인 0회.</li>
         <li>정규화: 전각→반각, 이모지 제거 → 절 분리(<code>, / · + |</code>, 공백 2칸) → 키워드별 3상태 판정. <b>cond</b>(TJ·티제이·도전·이력·예정·희망·선택·가능·협의·증정·미확정)는 가산 0·비교 제외, <b>neg</b>(미보유·없·불포함·제외·미포함·X)는 0.</li>
         <li>분리 축: 거래형태(몸만/통/모름), 계정유형(선물하기/구글·국해국·깡통/모름), 등급(유일/다중신화/1신화/신스만/전설/준전설/스타터). <b>신스만</b> 등급은 매칭 시 <b>신스 1개/2개 이상</b>을 한 번 더 나눕니다(1신스↔2신스는 체결가가 2배 이상 벌어짐).</li>
         <li>이상치: 표본 8건 이상이면 로그가격+MAD(|0.6745z|≤3.5)로 극단값 제거 후 P5~P95 윈저라이즈, 같은 제목+가격 재등록은 1건으로 디듀프. 중앙값 40% 미만은 <b>의심</b>.</li>
@@ -179,7 +188,7 @@
 </footer>
 
 <script src="data.js"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 <script>
   if ('serviceWorker' in navigator) {
     var swReloaded = false;
