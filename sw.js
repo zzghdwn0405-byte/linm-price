@@ -74,9 +74,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 페이지 이동 — 캐시 우선으로 즉시 열고 백그라운드 갱신
+  // 페이지 이동 — 네트워크 우선(항상 최신 index.html), 오프라인이면 저장본
   if (req.mode === 'navigate') {
-    event.respondWith(staleWhileRevalidate(req, './index.html', CORE_CACHE, './index.html'));
+    event.respondWith(networkFirstPage(req));
     return;
   }
 
@@ -122,6 +122,23 @@ async function networkFirstData(request) {
     return await Promise.race([network, timeout(DATA_TIMEOUT)]);
   } catch (_) {
     return cached; // 네트워크 실패·지연 → 캐시된 시세
+  }
+}
+
+async function networkFirstPage(request) {
+  const cache = await caches.open(CORE_CACHE);
+  try {
+    const netReq = new Request(request, { cache: 'no-store' });
+    const res = await fetch(netReq);
+    if (res && res.ok) {
+      try { await cache.put('./index.html', res.clone()); } catch (_) {}
+    }
+    return res;
+  } catch (_) {
+    const cached = await cache.match('./index.html');
+    if (cached) return cached;
+    return new Response('오프라인 상태입니다. 연결 후 다시 열어 주세요.',
+      { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
 }
 
