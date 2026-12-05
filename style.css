@@ -275,4 +275,46 @@ footer .src{color:#4d5768}
   .filters .count{grid-column:1/-1;margin:0}
   #f-job{margin-top:0}
 }
+/* ── v5 : 하드 키 판정 · 파싱 칩 · 보류/의심 ── */
+.vsum{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:10px;padding:9px 10px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.vs-chip{font-size:9.5px;font-weight:800;padding:3px 7px;border-radius:6px;border:1px solid #262f40;background:#1a1f2b;color:#7c8aa3}
+.vs-chip b{font-variant-numeric:tabular-nums;margin-left:2px;color:#fff}
+.vs-chip.g{background:rgba(55,211,155,.13);color:#4ee6ac;border-color:rgba(55,211,155,.35)}
+.vs-chip.f{background:rgba(143,182,255,.12);color:#9dc0ff;border-color:rgba(143,182,255,.3)}
+.vs-chip.b{background:rgba(255,123,107,.12);color:#ff9c90;border-color:rgba(255,123,107,.32)}
+.vs-chip.w{background:rgba(240,180,90,.14);color:#f0b45a;border-color:rgba(240,180,90,.38)}
+.vs-note{flex:1 0 100%;font-size:9px;color:var(--dim2);line-height:1.55}
+.vs-note b{color:#c9d4e6}
+
+.pchips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 8px}
+.pchip{font-size:8.5px;font-weight:800;padding:2.5px 6px;border-radius:5px;white-space:nowrap;letter-spacing:-.01em}
+.pchip.ok{background:#11253a;color:#8ecbff;border:1px solid #24486c}
+.pchip.cond{background:#2a2213;color:#e8c37a;border:1px dashed #6a5526}
+.pchip.neg{background:#2b1b1b;color:#e79a9a;border:1px solid #4b2929}
+.pchip.mid{background:#101d2c;color:#93b8e2;border:1px solid #22344d}
+.pchip.form{background:#251b3d;color:#c9adff;border:1px solid #42307a}
+.pchip.acct{background:#0f2c23;color:#6fe0b0;border:1px solid #1e5c46}
+
+.why{font-size:8.5px;font-weight:700;color:#e0a86a;background:#241a10;border:1px solid #4a3520;
+  border-radius:5px;padding:2px 5px;margin-left:2px;white-space:nowrap}
+.vd.c{background:rgba(143,182,255,.12);color:#9dc0ff;border:1px solid rgba(143,182,255,.3)}
+.vd.w{background:rgba(240,180,90,.14);color:#f0b45a;border:1px solid rgba(240,180,90,.4)}
+.card.v-의심::before{background:linear-gradient(#f0b45a,#8a5a10)}
+.card.v-참고::before{background:linear-gradient(#8fb6ff,#3d5fa8)}
+.card .title{display:block;color:#dde5f2}
+.card .title .go{margin-left:4px;font-size:9px;vertical-align:1px}
+.card .title:active{color:#fff}
+.ev-body{margin-top:2px}
+.ev-body p{margin:4px 0;font-size:9.5px;line-height:1.55;color:#93a0b4}
+.ev-body p.warn{color:#ffb27a}
+.ev-body p.dim{color:var(--dim2);font-size:9px}
+.ev summary{font-size:9px;color:var(--dim2)}
+.glist2{display:grid;gap:6px}
+.nrow{display:block;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:8px 9px}
+.nrow:active{background:#1b2130}
+.nl1{display:flex;align-items:center;gap:6px}
+.nl1 .nt{flex:1;min-width:0;font-size:10.5px;color:#c9d4e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nl1 .np{font-variant-numeric:tabular-nums;font-weight:800;font-size:10.5px;white-space:nowrap}
+.nwhy{font-size:8.5px;color:#d99a6a;margin-top:4px;line-height:1.4}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
