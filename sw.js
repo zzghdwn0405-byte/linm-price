@@ -3,7 +3,7 @@
  *  - data.js      : Network-First (온라인이면 항상 최신 시세, 실패/지연 시에만 캐시)
  *  - 나머지 정적  : Stale-While-Revalidate (캐시로 즉시 표시 후 백그라운드 갱신)
  */
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CORE_CACHE = `linm-core-${VERSION}`;
 const DATA_CACHE = `linm-data-${VERSION}`;
 const RUNTIME_CACHE = `linm-runtime-${VERSION}`;
